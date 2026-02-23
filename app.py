@@ -1,7 +1,9 @@
 from flask import *
 import pymysql
+import os
 
 app = Flask (__name__)
+app.config['UPLOAD_FOLDER'] = "static/images"
 
 @app.route("/api/signup", methods = ["POST"])
 def signup():
@@ -12,7 +14,7 @@ def signup():
 
 
     
-    print(username,   email, phone, password)
+    print(username, email, phone, password)
     #create connection to database
     connection = pymysql.connect(host = "localhost", user ="root", password = "", database = "gloria_sokogarden")
 
@@ -57,6 +59,7 @@ def signin():
     data = (email,password)
 
     #excecute the query
+    
     cursor.execute(sql, data)
     #check resulting rows
     if cursor.rowcount == 0:
@@ -65,6 +68,67 @@ def signin():
         #get the user data
         user = cursor.fetchone()
         return jsonify({"message": "login successful", "user": user})
+#add product
+@app.route("/api/add_product", methods = ["POST"])
+def addProduct():
+    product_name = request.form['product_name']
+    product_description = request.form['product_description']
+    product_category =request.form['product_category']
+    product_cost = request.form['product_cost']
+    product_image = request.files['product_image']
+
+    print(product_name,product_description,product_category,product_cost,product_image)
+    #get image name
+    image_name = product_image.filename
+
+    #save the image to folder
+    file_path = os.path.join(app.config['UPLOAD_FOLDER'], image_name)
+    product_image.save(file_path)
+    #connection to the db
+    connection = pymysql.connect(host ="localhost",user = "root", password ="", database="gloria_sokogarden" )
+
+     #create cursor to handle sql queries
+    cursor = connection.cursor()
+
+    #create the sql query
+
+    sql = "insert into product_details (product_name, product_description,product_category,product_cost,product_image) values (%s, %s, %s, %s, %s)"
+    print(sql)
+    
+    #data to be saved
+    data = (product_name, product_description, product_category, product_cost,image_name)
+    print(data)
+
+    #execute the sql query
+    cursor.execute(sql,data)
+
+    #save the data
+    connection.commit()
+    #return the response
+    return jsonify({"message":"product added successful "})
+
+@app.route("/api/get_products")
+def getproducts():
+    connection = pymysql.connect(host = "localhost",user = "root", password = "", database ="gloria_sokogarden")
+    cursor = connection.cursor(pymysql.cursors.DictCursor)
+    #sql query
+    sql = "select * from product_details"
+    
+    cursor.execute(sql)
+    
+    if cursor.rowcount == 0:
+        return jsonify({"message": "no products found"})
+    else:
+        #fetch the products
+        products = cursor.fetchall()
+        return jsonify(products)
+
+
+    
+
+    
+    
+    
     
 
     
